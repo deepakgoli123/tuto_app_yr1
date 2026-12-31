@@ -1,0 +1,829 @@
+| Git area | Description |
+|--------|--------|
+| Working directory | Where you create, modify and delete source code files. |
+| Staging area (Index) | Intermediate area containing changes selected for the next commit. |
+| Local repository | Stores commits, branches and version history on your machine. |
+| Remote repository | Repository hosted on a server for collaboration. |
+| HEAD | Reference to your current branch or commit. |
+| Origin | Conventional default name of a remote repository. |
+
+1. git init and git clone
+Source: Page 3
+git init
+The git init command initializes a new Git repository. It creates a hidden .git directory that contains the information Git needs to manage version control.
+
+Syntax:
+git init
+
+Practical example:
+
+Suppose you are developing a new Spring Boot payment microservice.
+mkdir payment-service
+cd payment-service
+git init
+
+Alternatively:
+git init payment-service
+
+Internal structure of .git
+payment-service/
+
+.git/
+
+Deleting the .git directory removes the local Git history and repository metadata, although your working directory files remain.
+git clone
+Downloads an existing Git repository to your local machine, including its history under normal cloning settings.
+git clone https://github.com/user/repo.git
+
+Commands extracted from the document:
+Command	Explanation
+git init my-app	Creates and initializes a repository.
+git clone <url>	Clones an existing repository.
+git clone --depth 1 <url>	Creates a shallow clone with limited history.
+git remote -v	Displays configured remote URLs.
+Shallow clone
+git clone --depth 1 https://github.com/user/repo.git
+
+Useful in Jenkins CI/CD pipelines where the complete commit history is not required.
+
+Advantages include faster checkout, lower network usage and reduced disk space. However, some history-related operations may require downloading additional commits.
+git init vs git clone
+Feature	git init	git clone
+Purpose	Create new repository	Copy existing repository
+Commit history	Initially empty	Existing history
+Remote configuration	Manual	Automatically configured
+Use case	New project	Existing project
+Internet required	No	For an online repository
+Common mistake: Running git init inside an existing Git repository and unintentionally creating a nested repository.
+
+Interview question: What is the difference between Git and GitHub?
+
+Git is a distributed version control system. GitHub is a platform that hosts Git repositories and provides pull requests, code reviews, collaboration and CI/CD capabilities.
+2. git status
+Source: Page 4
+
+The git status command displays the current state of the working directory, staging area and branch.
+git status
+
+Git file lifecycle
+Practical example
+You have created or modified the following Java files:
+PaymentController.java
+PaymentService.java
+PaymentRepository.java
+
+Run:
+git status
+
+Example output:
+On branch feature/payment
+
+Changes to be committed:
+    modified: PaymentController.java
+
+Changes not staged for commit:
+    modified: PaymentService.java
+
+Untracked files:
+    PaymentRepository.java
+
+Short status
+git status -s
+
+Example output:
+ M App.java
+M  User.java
+?? notes.txt
+A  PaymentController.java
+MM PaymentService.java
+
+Symbol	Meaning
+M	Modified but not staged
+M	Modified and staged
+??	Untracked file
+A	Newly added and staged
+D	Staged deletion
+MM	Staged and subsequently modified
+UU	Unresolved merge conflict
+The first column represents the staging area, and the second column represents the working directory.
+Related commands
+git diff
+
+Displays unstaged changes by comparing the working directory with the staging area.
+git diff --staged
+
+Displays staged changes by comparing the staging area with the current commit.
+git diff HEAD
+
+Displays staged and unstaged tracked changes relative to the current commit.
+Common mistake: Committing unwanted files
+For a Spring Boot application, create a .gitignore file.
+target/
+build/
+.gradle/
+.idea/
+*.iml
+.env
+*.log
+application-local.yml
+
+This helps prevent committing generated files, IDE configurations and local environment settings.
+
+Interview question: Why is Git still tracking a file after adding it to .gitignore?
+
+Because .gitignore does not stop tracking files that are already tracked.
+git rm --cached .env
+git commit -m "Stop tracking environment file"
+
+The file remains on your local machine but is removed from tracking in the next commit. If secrets were previously committed, removing the file does not remove them from history; those credentials should also be rotated.
+3. git add and git commit
+Source: Page 5
+git add
+Moves selected changes into the staging area.
+git add PaymentService.java
+
+git commit
+Creates a new snapshot from the staging area and stores it in the local repository.
+git commit -m "Add payment processing logic"
+
+Modified code
+
+add
+
+Staged code
+
+commit
+
+Snapshot
+Commands extracted from the document
+Command	Purpose
+git add App.java	Stage a specific file.
+git add .	Stage changes in the current directory and below.
+git add -p	Interactively stage selected changes.
+"git commit -m ""message"""	Create a commit with a message.
+git commit --amend	Replace the most recent commit.
+git add -p
+Suppose you made two changes in PaymentService.java:
+- Fixed a NullPointerException.
+- Implemented a new payment retry mechanism.
+You want to create separate commits.
+git add -p PaymentService.java
+
+Git presents individual change sections called hunks.
+Option	Meaning
+y	Stage this hunk
+n	Do not stage this hunk
+s	Split the hunk
+e	Manually edit the hunk
+q	Exit
+This helps maintain clean, logical commits during enterprise development.
+git commit --amend
+Suppose you committed your changes but forgot to include a JUnit test.
+git add PaymentServiceTest.java
+git commit --amend --no-edit
+
+This includes the staged test file in the replacement commit while retaining the previous commit message.
+
+To change the commit message:
+git commit --amend -m "Add payment retry and unit tests"
+
+Important: Amending a commit changes its hash. Avoid amending commits already shared with other developers.
+What does a Git commit contain internally?
+Commit object
+Interview question: Does Git store differences or snapshots?
+
+Conceptually, Git stores snapshots. Unchanged file content is reused through existing objects. Git can also use delta compression internally to optimize storage.
+4. git push and git pull
+Source: Page 6
+git push
+Transfers local commits to a remote repository and updates remote references.
+git push origin feature/payment
+
+For the first push of a new branch, you can configure its upstream branch:
+git push -u origin feature/payment
+
+After configuring upstream tracking:
+git push
+
+The -u option establishes the tracking relationship. It is convenient, but not mandatory for every first push.
+git pull
+Downloads remote changes and integrates them into your current local branch.
+git pull
+
+Conceptually:
+git pull = git fetch + integration
+
+Integration can be a merge, rebase or fast-forward, depending on the options, configuration and branch state.
+<svg viewBox="0 0 340 170" width="100%" xmlns="http://www.w3.org/2000/svg"><rect x="5" y="40" width="110" height="85" rx="9" fill="#16a34a" fill-opacity=".08" stroke="#16a34a" /><rect x="225" y="40" width="110" height="85" rx="9" fill="#2563eb" fill-opacity=".08" stroke="#2563eb" /><g fill="currentColor" text-anchor="middle" font-size="12"><text x="60" y="77" font-weight="bold">Local</text><text x="60" y="94">Repository</text><text x="280" y="77" font-weight="bold">Remote</text><text x="280" y="94">Repository</text></g><path d="M115 60 H225 l-7 -5 m7 5 l-7 5" stroke="#16a34a" stroke-width="2" fill="none" /><text x="170" y="50" text-anchor="middle" font-size="12" fill="#16a34a">git push</text><path d="M225 106 H115 l7 -5 m-7 5 l7 5" stroke="#2563eb" stroke-width="2" fill="none" /><text x="170" y="123" text-anchor="middle" font-size="12" fill="#2563eb">git pull</text></svg>
+
+git pull --rebase
+git pull --rebase
+
+Downloads remote commits and replays your local commits on top of them.
+
+It is useful for maintaining linear commit history without unnecessary merge commits.
+git push --force-with-lease
+git push --force-with-lease
+
+This is commonly used after rebasing an already-pushed personal feature branch.
+Command	Behaviour
+git push	Normally rejects non-fast-forward updates.
+git push --force	Can overwrite remote branch history.
+git push --force-with-lease	Checks the expected remote reference before overwriting.
+--force-with-lease is safer than --force, but it is not completely risk-free.
+Real-time scenario: Push rejected
+Suppose another developer pushed changes before you.
+! [rejected] feature/payment -> feature/payment
+(non-fast-forward)
+
+One possible solution:
+git pull --rebase origin feature/payment
+git push origin feature/payment
+
+If conflicts occur:
+git status
+
+Resolve the conflicting files, then:
+git add PaymentService.java
+git rebase --continue
+git push
+
+Interview question: Why does a non-fast-forward error occur?
+
+The proposed push would replace remote history rather than simply extend it. A common reason is that another developer has pushed commits that your local branch does not contain. Fetch and integrate those changes before pushing.
+5. git fetch
+Source: Page 7
+
+Downloads commits and reference updates from a remote repository without automatically integrating them into your current branch.
+git fetch origin
+
+How git fetch works
+Commands extracted from the document
+git fetch origin
+
+Downloads remote updates.
+git log main..origin/main --oneline
+
+Displays commits reachable from origin/main but not from local main.
+git diff main origin/main
+
+Displays differences between local and remote-tracking branch snapshots.
+git merge origin/main
+
+Integrates the fetched remote-tracking branch into your current branch.
+git fetch --prune
+
+Removes stale remote-tracking references for branches that no longer exist on the remote.
+git fetch vs git pull
+Feature	git fetch	git pull
+Downloads remote commits	Yes	Yes
+Integrates changes	No	Yes
+Updates working files	No	Potentially
+Can cause merge conflicts	Not normally	Yes
+Review before integration	Yes	Not by default
+Useful during unfinished work	Yes	Requires more care
+Interview question: When would you use git fetch instead of git pull?
+
+When reviewing incoming changes before integrating them, comparing local and remote branches, or when working on unfinished changes and wanting to avoid an unexpected merge.
+6. git switch and branches
+Source: Page 8
+
+A Git branch is a movable reference pointing to a commit. Branches allow developers to work independently without directly affecting the main branch.
+Branching architecture
+Create a new branch
+git switch -c feature/payment
+
+This creates a new branch and switches to it.
+
+Older equivalent:
+git checkout -b feature/payment
+
+Commands extracted from the document
+Command	Description
+git switch -c feature/login	Create and switch to a branch.
+git switch main	Switch to main.
+git switch -	Switch to the previous branch.
+git branch -a	List local and remote-tracking branches.
+git branch -d feature/login	Safely delete a local branch when Git considers it merged.
+git branch -D feature/login	Force-delete a local branch.
+Additional useful branch commands
+git branch
+git branch -r
+git branch -v
+git branch --merged
+git branch --no-merged
+
+These display local branches, remote-tracking branches, latest commits, merged branches and unmerged branches respectively.
+Real-time enterprise workflow
+Before starting a new Jira or Rally story:
+git switch main
+git pull --ff-only origin main
+git switch -c feature/PAY-101-payment-retry
+
+After completing development:
+git add .
+git commit -m "PAY-101 Implement payment retry"
+git push -u origin feature/PAY-101-payment-retry
+
+Then raise a pull request for code review.
+What is detached HEAD?
+Normally:
+
+In detached HEAD state, HEAD points directly to a commit instead of a branch.
+git checkout a1b2c3d
+
+If you create commits in detached HEAD state, create a branch to retain them.
+git switch -c recovered-feature
+
+Common mistake: Creating feature branches from an outdated main branch.
+7. git merge vs git rebase
+Source: Page 9
+
+This is one of the most important Git interview topics for experienced software engineers.
+
+Both commands integrate changes between branches, but they handle commit history differently.
+Interactive merge vs rebase visualization
+- Before
+- Merge
+- Rebase
+  Current selection unavailable.
+git merge
+Combines the history of two branches.
+git switch main
+git merge feature/payment
+
+When branches have diverged, Git normally creates a merge commit.
+Types of merge
+Merge type	Explanation
+Fast-forward	Moves the branch pointer forward without creating a merge commit.
+Three-way merge	Combines two diverged histories using their common ancestor.
+No fast-forward	Explicitly creates a merge commit when merging a branch.
+Squash merge	Combines changes into a staged result for a single new commit without recording merge ancestry.
+git merge --ff-only feature/payment
+git merge --no-ff feature/payment
+git merge --squash feature/payment
+
+For a squash merge, you must subsequently run git commit.
+git rebase
+Moves your feature branch commits onto a new base commit.
+git switch feature/payment
+git rebase main
+
+Resolving rebase conflicts
+When Git encounters a conflict:
+git status
+
+Open the conflicting Java file:
+<<<<<<< HEAD
+return paymentClient.process(request);
+=======
+return retryService.process(request);
+>>>>>>> feature-commit
+
+Manually resolve the conflict according to the required business logic.
+git add PaymentService.java
+git rebase --continue
+
+To cancel the rebase:
+git rebase --abort
+
+Merge vs Rebase comparison
+Feature	Merge	Rebase
+Original history	Preserved	Rewritten for replayed commits
+Commit hashes	Preserved	Usually changed
+History structure	Can be non-linear	Linear for replayed commits
+Merge commit	Sometimes created	Normally not created
+Shared branches	Generally safe	Requires coordination
+Personal feature branch	Supported	Often preferred
+Interview question: Which strategy do you follow in your project?
+I generally rebase my personal feature branch onto the latest main branch to keep my changes up to date and maintain clean commit history. For shared branches, I avoid rewriting history and follow the team's pull request and merge strategy. If conflicts occur, I resolve them locally and execute the unit tests before pushing.
+
+Golden rule: Avoid rebasing a shared branch without coordinating with other developers.
+8. git stash
+Source: Page 10
+
+Temporarily saves uncommitted changes so you can work on another task without creating an incomplete commit.
+Real-time scenario
+You are implementing a payment feature, but your manager assigns an urgent production bug.
+
+Your feature development is incomplete, and you do not want to commit it yet.
+1. Working on feature/payment
+   Uncommitted Java code
+2. Execute git stash
+   Temporarily save unfinished changes
+3. Switch to a hotfix branch
+   Fix the production issue
+4. Return to feature/payment
+   Switch back after completing the fix
+5. Execute git stash pop
+   Restore unfinished development
+Commands extracted from the document
+git stash push -m "Incomplete payment feature"
+git stash -u
+git stash list
+git stash pop
+git stash apply stash@{1}
+git stash drop stash@{1}
+
+Command	Description
+git stash	Stashes staged and unstaged tracked changes.
+"git stash push -m ""message"""	Creates a named stash.
+git stash -u	Includes untracked files.
+git stash list	Lists available stashes.
+git stash pop	Applies and removes the stash if successful.
+git stash apply	Applies the stash without removing it.
+git stash drop	Deletes a selected stash.
+Additional useful commands
+git stash show -p
+git stash -a
+git stash clear
+
+git stash show -p displays stashed changes. The -a option also includes ignored files. git stash clear removes all stash entries and should be used carefully.
+Example stash list
+stash@{0}: On feature/payment: Payment retry
+stash@{1}: On feature/login: Login validation
+stash@{2}: On feature/order: Order API
+
+The most recent stash is normally stash@{0}.
+git stash pop vs git stash apply
+Feature	pop	apply
+Restores changes	Yes	Yes
+Removes stash on success	Yes	No
+Retains stash on conflict	Yes	Yes
+Reusable stash	Not after successful pop	Yes
+Interview question: What happens if git stash pop results in a conflict?
+
+Git retains the stash entry and reports conflicts in the working directory. Resolve the conflicts, verify the changes and manually drop the stash if it is no longer required.
+
+Common mistake: Using stash as permanent storage. Stashes are local and are not a substitute for committing important work to a branch.
+9. git log
+Source: Page 11
+
+Displays commit history and helps developers investigate source code changes.
+git log
+
+Example output:
+commit a1b2c3d4e5f6...
+Author: Developer <developer@example.com>
+Date: Thu Dec 31 10:30:00 2026
+
+    Add retry mechanism to payment service
+
+Commands extracted from the document
+Command	Purpose
+git log --oneline --graph --all	Visualize branch and commit history.
+git log -p UserService.java	Show file history with changes.
+"git log --author=""Asha"" --since=""2 weeks ago"""	Filter by author and date.
+"git log -S ""calculateTax"""	Find commits changing the occurrence count of a string.
+git show a1b2c3d	Inspect a specific commit.
+git blame UserService.java	Identify the last commit affecting each line.
+git log --oneline --graph --all
+git log --oneline --graph --all
+
+Example output:
+*   e5f6a7b Merge feature/payment
+|\
+| * d4e5f6a Add payment unit tests
+| * c3d4e5f Implement payment retry
+|/
+* b2c3d4e Add payment controller
+* a1b2c3d Initial commit
+
+git blame
+git blame PaymentService.java
+
+Example output:
+a1b2c3d (Asha   2026-12-20) public void process() {
+b2c3d4e (Rahul  2026-12-21)     validate();
+c3d4e5f (Deepak 2026-12-22)     retry();
+a1b2c3d (Asha   2026-12-20) }
+
+Useful for identifying when a particular line was changed and finding the associated commit. It does not necessarily identify the person responsible for a defect.
+git bisect
+Git bisect uses binary search to identify the commit that introduced a reproducible bug.
+
+Suppose a production issue appeared somewhere in the last 200 commits.
+git bisect start
+git bisect bad HEAD
+git bisect good <known-good-commit>
+
+Git checks out an intermediate commit. Test the application and mark the result:
+git bisect good
+
+Or:
+git bisect bad
+
+Repeat until Git identifies the first bad commit.
+Binary search through commit history
+Approximately eight tests can narrow 200 candidate commits to one in a straightforward binary search.
+
+After completing the investigation:
+git bisect reset
+
+You can also automate testing using a Maven test command:
+git bisect run mvn test
+
+This assumes the test suite reliably distinguishes good and bad commits.
+
+Interview question: How would you identify a commit that introduced a production bug among hundreds of commits?
+
+I would use git bisect with a known good commit and a known bad commit, then execute the relevant unit or integration tests at each selected revision to identify the first failing commit.
+10. git reset vs git revert
+Source: Page 12
+
+Both commands undo changes, but they work differently.
+git reset
+Moves the current branch reference to a different commit and optionally updates the staging area and working directory.
+
+There are three commonly used reset modes.
+Interactive Git reset demonstration
+Scenario: Undo commit C using HEAD~1
+- --soft
+- --mixed
+- --hard
+  Current selection unavailable.
+git reset -- HEAD~1
+git reset --soft
+git reset --soft HEAD~1
+
+Undoes the latest commit but preserves its changes in the staging area.
+
+Use case: You want to redo your most recent local commit.
+git reset --soft HEAD~1
+git commit -m "Updated commit message"
+
+git reset --mixed
+git reset HEAD~1
+
+This is the default reset mode. It moves the branch pointer, resets the staging area and retains changes in the working directory.
+
+Use case: You want to reorganize the files included in your last commit.
+git reset --hard
+git reset --hard HEAD~1
+
+Moves the branch pointer and resets both the staging area and tracked working files.
+
+Warning: Uncommitted work can be lost. Git reflog may recover previously committed changes, but it cannot reliably recover uncommitted work.
+Reset comparison
+Operation	Branch pointer	Staging area	Working directory
+--soft	Reset	Retained	Retained
+--mixed	Reset	Reset	Retained
+--hard	Reset	Reset	Reset
+git revert
+Creates a new commit that reverses the changes introduced by an existing commit.
+git revert a1b2c3d
+
+Reset changes the branch history. Revert preserves history and adds a new reversal commit.
+Production scenario
+A developer has merged a defective payment implementation into main, and the Jenkins pipeline has deployed it.
+
+To undo the defective commit:
+git switch main
+git pull --ff-only origin main
+git revert a1b2c3d
+
+In a protected repository, perform the revert on a separate branch and raise a pull request.
+Reverting a merge commit
+git revert -m 1 <merge-commit-hash>
+
+The -m 1 option selects the first parent as the mainline. Verify the parent ordering before running this command.
+git restore
+git restore App.java
+
+Discards unstaged changes to a tracked file by restoring it from the index.
+
+To unstage a file without discarding its working changes:
+git restore --staged App.java
+
+git reset vs git revert
+Feature	Reset	Revert
+Rewrites branch history	Yes, when moving the branch	No
+Creates new commit	No	Yes
+Suitable for shared branches	Generally avoid	Yes
+Suitable for local corrections	Yes	Yes
+Production rollback	Generally avoid	Commonly used
+Interview question: A bad commit is already pushed to main. Would you use reset or revert?
+
+I would use git revert because it creates a new commit that reverses the defective changes without rewriting shared history.
+11. git cherry-pick
+Source: Page 13
+
+Applies changes from a selected commit to your current branch without merging the entire source branch.
+Real-time scenario
+A critical payment bug was fixed in main, but the same fix is required in an older production release branch.
+
+Only commit C's changes are applied to the release branch as a new commit C′.
+Commands extracted from the document
+git switch release/2.1
+git cherry-pick a1b2c3d
+
+Cherry-pick with source commit information:
+git cherry-pick -x a1b2c3d
+
+The -x option adds the original commit reference to the new commit message. This is useful for tracking backported production fixes.
+Cherry-pick multiple commits
+git cherry-pick a1b2c3d f4e5d6c
+
+Cherry-pick a range:
+git cherry-pick a1b2c3d^..f4e5d6c
+
+In a simple linear history, this includes the starting and ending commits.
+Conflict resolution
+git status
+git add PaymentService.java
+git cherry-pick --continue
+
+To cancel the operation:
+git cherry-pick --abort
+
+Merge vs cherry-pick
+Feature	Merge	Cherry-pick
+Integrates branch history	Yes	No
+Applies selected commits only	No	Yes
+Original commit hashes	Preserved	Normally new hashes
+Records branch ancestry	Yes	No
+Suitable for hotfix backporting	Sometimes	Yes
+Interview question: When would you use cherry-pick in a microservices project?
+
+When a specific production bug fix needs to be applied to another release branch without including unrelated features or incomplete changes from the source branch.
+
+Common mistake: Using cherry-pick repeatedly instead of properly merging branches. This can create duplicate logical changes and complicate future merges.
+12. git reflog
+Source: Page 14
+
+Git reflog records local reference updates, including movements of HEAD caused by commits, resets, branch switches and rebases.
+
+It is particularly useful for recovering lost commits.
+Real-time scenario: Accidental hard reset
+Suppose your commit history is:
+A --- B --- C --- D (HEAD)
+
+You accidentally execute:
+git reset --hard HEAD~2
+
+Your branch now points to commit B.
+Step 1: Check reflog
+git reflog
+
+Example output:
+a1b2c3d HEAD@{0}: reset: moving to HEAD~2
+f4e5d6c HEAD@{1}: commit: Add payment retry
+b3c4d5e HEAD@{2}: commit: Add validation
+
+Step 2: Recover the lost commit
+The safer approach is to create a recovery branch.
+git switch -c recovered f4e5d6c
+
+Alternatively, if you intentionally want to reset your current branch and have verified there are no important uncommitted changes:
+git reset --hard f4e5d6c
+
+Recover a deleted branch
+git reflog
+git switch -c feature/payment <commit-hash>
+
+This works as long as the commit is still available in the local repository.
+Reflog retention period
+Entry type	Default expiration
+Reachable reflog entries	90 days
+Unreachable reflog entries	30 days
+These defaults are configurable. Actual recovery depends on whether Git has expired the relevant entries and removed the underlying objects.
+git log vs git reflog
+Feature	git log	git reflog
+Displays commit history	Yes	Displays reference movements
+Shows reset operations	Not directly	Yes
+Shows branch switches	No	HEAD reflog does
+Helps recover lost commits	Limited	Yes
+Shared with remote	Commits can be shared	No
+Local reference history	No	Yes
+Interview question: Can you recover a deleted branch that was never merged?
+
+Yes, provided its commits still exist locally. Find the last commit hash using git reflog and recreate the branch using git switch -c branch-name <commit-hash>.
+13. Complete real-time Git workflow for Java developers
+The following is an additional practical example combining the commands from all 12 topics.
+
+Suppose you are working on a Spring Boot payment microservice using GitHub, Jenkins, Maven and Jira.
+1. Clone the repository
+   git clone
+2. Update main branch
+   git pull
+3. Create feature branch
+   git switch -c
+4. Implement Java code and JUnit tests
+5. Review and stage changes
+   git status, git diff, git add
+6. Commit changes
+   git commit
+7. Synchronize with main
+   git fetch, git rebase
+8. Run Maven tests
+   mvn clean verify
+9. Push feature branch
+   git push
+10. Raise pull request
+11. Code review, Jenkins build and quality checks
+12. Merge approved changes
+Complete command sequence
+# Clone repository
+git clone https://github.com/company/payment-service.git
+
+cd payment-service
+
+# Update main branch
+git switch main
+git pull --ff-only origin main
+
+# Create feature branch
+git switch -c feature/PAY-101
+
+# Implement Java code and unit tests
+
+# Check changes
+git status
+git diff
+
+# Stage changes
+git add .
+
+# Review staged changes
+git diff --staged
+
+# Commit changes
+git commit -m "PAY-101 Implement payment retry"
+
+# Fetch latest remote changes
+git fetch origin
+
+# Rebase feature branch
+git rebase origin/main
+
+# Run unit tests and verification
+mvn clean verify
+
+# Push feature branch
+git push -u origin feature/PAY-101
+
+After pushing, create a pull request and complete the required code review and CI/CD quality checks.
+
+After the pull request is merged:
+git switch main
+git pull --ff-only origin main
+git branch -d feature/PAY-101
+git fetch --prune
+
+14. Git commands quick reference cheat sheet
+Requirement	Git command
+Initialize repository	git init
+Download repository	git clone <url>
+Check modified files	git status
+View unstaged changes	git diff
+View staged changes	git diff --staged
+Stage all changes	git add -A
+Stage selected changes	git add -p
+Commit changes	"git commit -m ""message"""
+Modify latest commit	git commit --amend
+Push local commits	git push
+Download and integrate changes	git pull
+Download without integration	git fetch
+Create feature branch	git switch -c feature
+Switch branch	git switch main
+List branches	git branch -a
+Delete local branch	git branch -d feature
+Delete remote branch	git push origin --delete feature
+Merge branches	git merge feature
+Rebase current branch	git rebase main
+Cancel merge	git merge --abort
+Cancel rebase	git rebase --abort
+Temporarily save changes	git stash
+Restore stashed changes	git stash pop
+View commit history	git log --oneline
+Inspect a commit	git show <hash>
+Investigate line history	git blame <file>
+Identify defective commit	git bisect
+Undo commit, retain staging	git reset --soft HEAD~1
+Undo commit, unstage changes	git reset HEAD~1
+Discard tracked changes	git reset --hard HEAD~1
+Safely reverse shared commit	git revert <hash>
+Unstage a file	git restore --staged <file>
+Discard unstaged file changes	git restore <file>
+Apply a specific commit	git cherry-pick <hash>
+Recover lost commits	git reflog
+View remote configuration	git remote -v
+15. Git command selection guide
+Use this interactive guide to revise which Git command is appropriate for different real-time scenarios.
+
+Select a development scenario
+Recommended command
+16. Most important Git topics for experienced Java developers
+For a developer with around five years of Java backend experience, I would prioritize the following topics for interview preparation.
+Topic	Interview preparation priority
+Git merge vs rebase	Very high
+Git reset vs revert	Very high
+Merge conflict resolution	Very high
+Git fetch vs pull	Very high
+Git cherry-pick	Very high
+Git stash	High
+Git branching strategies	High
+Git reflog	High
+Git bisect	High
+Git internal architecture	High
+Git add, commit and push	Essential fundamentals
